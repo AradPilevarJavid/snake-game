@@ -63,7 +63,7 @@ with `python -m http.server --bind 127.0.0.1 -d docs` and open
 `http://127.0.0.1:8000/`.
 
 The site is published from
-[`AradPilevarJavid/snake.github.io`](https://github.com/AradPilevarJavid/snake.github.io)
+[`AradPilevarJavid/AradPilevarJavid.github.io`](https://github.com/AradPilevarJavid/AradPilevarJavid.github.io)
 at `https://aradpilevarjavid.github.io/snake/`. The showcase is in the
 repository-root `snake/` folder; Pages publishes `master` from the repository
 root. After deployment, open the website and play the demo, check the social
