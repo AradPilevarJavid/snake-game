@@ -54,6 +54,27 @@ The dependency is installed as `pygame-ce` but is imported by the game as
 `pygame`. Version 2.5.8 provides prebuilt wheels for CPython 3.14 on the
 supported desktop platforms, so a compiler is not required.
 
+## GitHub Pages showcase
+
+Visit the [Snake Game website](https://aradpilevarjavid.github.io/snake/).
+
+The static site lives in [`docs/`](docs/) and needs no build step. Preview it
+with `python -m http.server --bind 127.0.0.1 -d docs` and open
+`http://127.0.0.1:8000/`.
+
+The site is published from
+[`AradPilevarJavid/snake.github.io`](https://github.com/AradPilevarJavid/snake.github.io)
+at `https://aradpilevarjavid.github.io/snake/`. The showcase is in the
+repository-root `snake/` folder; Pages publishes `master` from the repository
+root. After deployment, open the website and play the demo, check the social
+image, and follow the Releases link.
+
+The page links to the Releases list rather than a versioned asset. When a
+Windows ZIP with `Launcher.exe` is publicly available, update the availability
+note in `docs/index.html`. Keep the displayed game version in sync with
+`src/config.py`. The demo video, poster, and social card use the original
+recording in `snake.gif`.
+
 ## 📦 Windows Launcher and Auto-Updates
 
 The Windows release uses two independent programs:
