@@ -1,0 +1,41 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Snake Arcade",
+  "version": "1.2.4",
+  "identifier": "io.github.aradpilevarjavid.snake-arcade",
+  "build": {
+    "beforeDevCommand": "node build-engine.mjs",
+    "beforeBuildCommand": "node build-engine.mjs",
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{
+      "title": "Snake Arcade",
+      "width": 1200,
+      "height": 860,
+      "minWidth": 420,
+      "minHeight": 560,
+      "backgroundColor": "#0d1010"
+    }],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self'; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "ArcadeGame",
+    "homepage": "https://github.com/AradPilevarJavid/snake-game",
+    "shortDescription": "Pixel-art Snake with solo, local two-player, and AI modes",
+    "icon": [
+      "icons/icon.png",
+      "icons/icon-32.png",
+      "icons/icon-64.png",
+      "icons/icon-256.png",
+      "icons/icon.ico",
+      "icons/icon.icns"
+    ],
+    "externalBin": ["binaries/snake-engine"]
+  }
+}

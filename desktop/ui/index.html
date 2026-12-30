@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Snake Arcade</title>
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="masthead">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <div><h1>Snake Arcade</h1><p>Eat fruit. Grow. Stay alive.</p></div>
+      </div>
+      <button id="sound" class="utility" type="button" aria-pressed="true">Sound on</button>
+    </header>
+
+    <div class="cabinet">
+      <section class="machine" aria-label="Game board">
+        <div class="machine-top">
+          <span class="machine-label">PLAYFIELD</span>
+          <div class="machine-status"><span aria-hidden="true"></span><strong id="stage">Ready</strong></div>
+        </div>
+
+        <div class="screen">
+          <canvas id="board" width="360" height="360" aria-label="Snake playfield" role="img"></canvas>
+          <div id="ready-banner" class="screen-tag">PRESS <kbd>ENTER</kbd> TO PLAY</div>
+          <div id="round-overlay" class="round-overlay" hidden>
+            <div class="round-card">
+              <h2 id="round-title"></h2>
+              <p id="round-detail"></p>
+              <form id="score-form" hidden>
+                <label for="player-name" id="score-label">Name</label>
+                <div class="name-row">
+                  <input id="player-name" maxlength="15" autocomplete="off" required>
+                  <button class="primary" type="submit">Save</button>
+                </div>
+              </form>
+              <button id="round-action" class="primary" type="button">Resume</button>
+            </div>
+          </div>
+        </div>
+
+        <footer class="machine-bottom">
+          <span id="board-size">30 × 30 GRID</span>
+          <span class="fruit-key"><i aria-hidden="true"></i> FRUIT</span>
+          <span class="box-key"><i aria-hidden="true"></i> MYSTERY BOX</span>
+        </footer>
+      </section>
+
+      <aside class="right-column" aria-label="Arcade controls">
+        <nav class="tabs" aria-label="Arcade views">
+          <button id="tab-arcade" type="button" aria-pressed="true">Arcade</button>
+          <button id="tab-scores" type="button" aria-pressed="false">Hall of Fame</button>
+        </nav>
+
+        <section id="arcade-panel" class="side-panel" aria-labelledby="setup-title">
+          <div class="panel-heading"><h2 id="setup-title">New Game</h2><p id="setup-caption">Set up your next round.</p></div>
+
+          <fieldset id="settings" disabled>
+            <legend>Game settings</legend>
+            <div class="setting">
+              <span id="mode-label" class="label">Game mode</span>
+              <div id="mode" class="mode-options" role="group" aria-labelledby="mode-label">
+                <button type="button" data-mode="solo" aria-pressed="true"><span>Solo</span><small>Single player</small></button>
+                <button type="button" data-mode="local" aria-pressed="false"><span>2P</span><small>Same keyboard</small></button>
+                <button type="button" data-mode="ai" aria-pressed="false"><span>VS AI</span><small>Computer</small></button>
+              </div>
+            </div>
+            <div class="setting">
+              <span id="difficulty-label" class="label">Difficulty</span>
+              <div id="difficulty" class="segments" role="group" aria-labelledby="difficulty-label">
+                <button type="button" data-difficulty="normal" aria-pressed="true">Normal</button>
+                <button type="button" data-difficulty="hard" aria-pressed="false">Hard</button>
+              </div>
+            </div>
+            <div class="setting" id="ai-setting" hidden>
+              <label class="label" for="ai">AI type</label>
+              <select id="ai"></select>
+            </div>
+            <div class="lives-row">
+              <div class="setting">
+                <label class="label" for="lives-one" id="lives-one-label">Lives</label>
+                <select id="lives-one"></select>
+              </div>
+              <div class="setting" id="lives-two-setting" hidden>
+                <label class="label" for="lives-two" id="lives-two-label">P2 lives</label>
+                <select id="lives-two"></select>
+              </div>
+            </div>
+          </fieldset>
+
+          <div id="live-scores" aria-label="Current scores" hidden></div>
+          <div class="panel-actions">
+            <button id="start" type="button" class="primary" disabled>Start game <span aria-hidden="true">→</span></button>
+            <button id="leave" type="button" class="utility" hidden>End round</button>
+          </div>
+          <p id="notice" class="notice" role="status" hidden></p>
+          <button id="retry" class="utility" type="button" hidden>Reconnect engine</button>
+        </section>
+
+        <section id="scores-panel" class="side-panel" aria-labelledby="scores-title" hidden>
+          <div class="panel-heading"><h2 id="scores-title">Hall of Fame</h2><p>Top 10 scores on this device.</p></div>
+          <p id="scores-status" role="status"></p>
+          <ol id="scores"></ol>
+        </section>
+
+        <section class="controls" aria-labelledby="controls-title">
+          <h2 id="controls-title">Controls</h2>
+          <div class="keys"><span>Player 1</span><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div></div>
+          <div class="keys" id="second-keys" hidden><span>Player 2</span><div><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></div></div>
+          <div class="keys"><span>Pause / resume</span><div><kbd>P</kbd></div></div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="app-footer">
+      <span id="version"></span>
+    </footer>
+  </main>
+</body>
+</html>

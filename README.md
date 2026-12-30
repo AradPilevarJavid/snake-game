@@ -348,3 +348,48 @@ Feel free to experiment! All changes are safe – just restart the game to see t
 ## 📜 License
 
 This project is licensed under the MIT License – see the [LICENSE](LICENSE) file for details.
+
+## Snake Arcade desktop frontend
+
+The Tauri app in `desktop/` uses a local JavaScript interface and the existing
+Python game. It runs offline and uses the existing Hall of Fame format and
+standalone game's per-user score directory. The original interface is available with
+`python src/main.py`.
+
+Build on the OS and architecture you intend to run. Install Rust, Node.js,
+Python 3.14, Make, and the [Tauri system prerequisites](https://v2.tauri.app/start/prerequisites/).
+From the repository root, run:
+
+```bash
+make snake
+```
+
+The first run installs the Python and npm dependencies in `desktop/`. To
+choose an interpreter, run `make snake PYTHON=python3.14`.
+
+To set up and launch manually with your Python environment active:
+
+```bash
+python -m pip install -r requirements.txt pyinstaller==6.22.3
+cd desktop
+npm ci
+npm run dev
+```
+
+Use `npm run build` from `desktop/` to build an installer in
+`desktop/src-tauri/target/release/bundle/`. The build embeds a PyInstaller
+sidecar, so the installed app can run without a separate Python installation.
+Set `SNAKE_PYTHON` to an interpreter path if the build should use a different
+Python environment.
+
+On Arch Linux, run `npm run build -- --bundles pacman`. Tauri writes a
+`PKGBUILD` and its source archive in `desktop/src-tauri/target/release/bundle/pacman/`.
+Run `makepkg --cleanbuild` from that directory to create the installable package. If you
+already have the package, install it with:
+
+```bash
+sudo pacman -U ./snake-arcade-bin-*.pkg.tar.zst
+```
+
+The package installs the app icon and launcher entry. Open **Snake Arcade**
+under **Games** in your application launcher.
