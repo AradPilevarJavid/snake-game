@@ -77,21 +77,32 @@ recording in `snake.gif`.
 
 Download the package for your platform from the
 [GitHub releases](https://github.com/AradPilevarJavid/snake-game/releases).
-The Linux packages include the game runtime.
+For the pixel-art desktop app, choose a **Snake Arcade** package. These
+packages include the Python game engine.
+
+| Platform | Install and launch |
+| --- | --- |
+| Arch Linux (x86-64) | `sudo pacman -U ./snake-arcade-bin-*.pkg.tar.zst`, then open **Snake Arcade** under **Games** |
+| Debian 13 (x86-64) | `sudo apt install ./SnakeArcade-*.deb`, then open **Snake Arcade** under **Games** |
+| Fedora 44 (x86-64) | `sudo dnf install ./SnakeArcade-*.rpm`, then open **Snake Arcade** under **Games** |
+| Windows (x64) | Run the `SnakeArcade-*-setup.exe` installer |
+| macOS (Apple silicon or Intel) | Extract the matching `SnakeArcade` ZIP and open `Snake Arcade.app` |
+
+The original Pygame edition remains available as separate release assets:
 
 | Platform | Install and launch |
 | --- | --- |
 | Arch Linux (x86-64) | `sudo pacman -U ./snake-game-*.pkg.tar.zst`, then run `snake-game` |
 | Debian 13 (x86-64) | `sudo apt install ./snake-game_*.deb`, then run `snake-game` |
 | Fedora 44 (x86-64) | `sudo dnf install ./snake-game-*.rpm`, then run `snake-game` |
-| Nix with flakes (Linux x86-64 or ARM64) | `nix run github:AradPilevarJavid/snake-game/v1.2.4` |
+| Nix with flakes (Linux x86-64 or ARM64) | `nix run github:AradPilevarJavid/snake-game/v2.0.0` |
 | Windows (x64) | Extract the Windows ZIP and run `Snake/Snake.exe`. Keep the extracted folder together. |
 | macOS (Apple silicon or Intel) | Extract the ZIP for your processor and open `Snake.app`. The app is ad hoc signed and has no Apple notarization. |
 
 GitHub Actions builds and tests packages on pull requests and pushes to
-`master`. A pushed `vMAJOR.MINOR.PATCH` tag must match `VERSION` in
-`src/config.py`. The workflow publishes the GitHub release after all builds
-and smoke tests pass.
+`master`. A pushed `vMAJOR.MINOR.PATCH` tag must match the Python and Tauri
+versions. The workflow publishes the GitHub release after both editions pass
+their build and smoke tests.
 
 On release tags, the Windows job also uploads a `snake-update-server-*`
 workflow artifact for deployment to an HTTPS update host. Setting the

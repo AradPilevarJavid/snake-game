@@ -1,0 +1,142 @@
+name: Snake Arcade builds
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  arcade:
+    name: Build Snake Arcade (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x64
+            runner: ubuntu-24.04
+            bundles: deb,rpm,pacman
+          - target: windows-x64
+            runner: windows-2025
+            bundles: nsis
+          - target: macos-arm64
+            runner: macos-15
+            bundles: app
+          - target: macos-x64
+            runner: macos-15-intel
+            bundles: app
+    env:
+      BUNDLES: ${{ matrix.bundles }}
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev librsvg2-dev patchelf
+      - name: Install Arcade build dependencies
+        shell: bash
+        run: |
+          rustup update stable --no-self-update
+          python -m pip install --only-binary=:all: -r requirements.txt pyinstaller==6.22.3
+          npm --prefix desktop ci
+      - name: Build Arcade bundles
+        shell: bash
+        working-directory: desktop
+        env:
+          RUSTUP_TOOLCHAIN: stable
+        run: npm run build -- --bundles "$BUNDLES" -- --locked
+
+      - name: Stage Linux packages for install checks
+        if: runner.os == 'Linux'
+        run: |
+          bundle=desktop/src-tauri/target/release/bundle
+          mkdir -p arcade-bundles
+          cp "$bundle"/deb/*.deb "$bundle"/rpm/*.rpm "$bundle"/pacman/PKGBUILD "$bundle"/pacman/*.tar.gz arcade-bundles/
+      - uses: actions/upload-artifact@v7.0.2
+        if: runner.os == 'Linux'
+        with:
+          name: arcade-linux-bundles
+          path: arcade-bundles/
+          if-no-files-found: error
+
+      - name: Check Windows engine and stage installer
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          target=desktop/src-tauri/target/release
+          python tools/release/smoke-engine.py "$target/snake-engine.exe" "$VERSION"
+          mkdir -p release
+          cp "$target"/bundle/nsis/*.exe "release/SnakeArcade-$VERSION-windows-x64-setup.exe"
+      - name: Check bundled macOS engine and stage app
+        if: runner.os == 'macOS'
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          app="desktop/src-tauri/target/release/bundle/macos/Snake Arcade.app"
+          test -x "$app/Contents/MacOS/snake-arcade"
+          python tools/release/smoke-engine.py "$app/Contents/MacOS/snake-engine" "$VERSION"
+          mkdir -p release
+          ditto -c -k --sequesterRsrc --keepParent "$app" "release/SnakeArcade-$VERSION-$TARGET.zip"
+      - uses: actions/upload-artifact@v7.0.2
+        if: runner.os != 'Linux' && github.ref_type == 'tag'
+        with:
+          name: release-arcade-${{ matrix.target }}
+          path: release/
+          if-no-files-found: error
+
+  linux:
+    name: Install Snake Arcade (${{ matrix.distro }})
+    needs: arcade
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: arch
+            image: archlinux:base-devel
+            setup: pacman -Syu --noconfirm python desktop-file-utils
+          - distro: debian
+            image: debian:13-slim
+            setup: apt-get update && apt-get install -y --no-install-recommends python3 desktop-file-utils
+          - distro: fedora
+            image: fedora:44
+            setup: dnf -y install python3 desktop-file-utils
+    env:
+      VERSION: ${{ inputs.version }}
+      DISTRO: ${{ matrix.distro }}
+      IMAGE: ${{ matrix.image }}
+      SETUP: ${{ matrix.setup }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: arcade-linux-bundles
+          path: arcade-bundles
+      - name: Install and verify Arcade package
+        run: |
+          docker run --rm -v "$PWD:/workspace" -w /workspace "$IMAGE" \
+            bash -euc "$SETUP; bash tools/release/package-arcade-linux.sh \"\$1\" \"\$2\"" package "$DISTRO" "$VERSION"
+      - uses: actions/upload-artifact@v7.0.2
+        if: github.ref_type == 'tag'
+        with:
+          name: release-arcade-${{ matrix.distro }}
+          path: release/
+          if-no-files-found: error

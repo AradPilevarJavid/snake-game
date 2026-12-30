@@ -32,6 +32,19 @@ jobs:
             echo "::error::Release tag must be v$version to match src/config.py."
             exit 1
           fi
+          python3 - "$version" <<'PY'
+          import json
+          import sys
+          import tomllib
+          from pathlib import Path
+
+          expected = sys.argv[1]
+          root = Path("desktop/src-tauri")
+          tauri = json.loads((root / "tauri.conf.json").read_text())["version"]
+          cargo = tomllib.loads((root / "Cargo.toml").read_text())["package"]["version"]
+          if (tauri, cargo) != (expected, expected):
+              raise SystemExit(f"Tauri ({tauri}) and Cargo ({cargo}) must match src/config.py ({expected}).")
+          PY
           echo "value=$version" >> "$GITHUB_OUTPUT"
 
   desktop:
@@ -179,10 +192,16 @@ jobs:
           path: "*-nix-flake.tar.gz"
           if-no-files-found: error
 
+  arcade:
+    needs: metadata
+    uses: ./.github/workflows/arcade.yml
+    with:
+      version: ${{ needs.metadata.outputs.version }}
+
   publish:
     name: Publish GitHub release
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: [desktop, linux, nix]
+    needs: [desktop, linux, nix, arcade]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -199,6 +218,16 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           gh release create "$TAG" release/* --verify-tag --title "$TAG" --notes-file - <<NOTES
+          ## Snake Arcade
+
+          The new pixel-art desktop interface uses the existing Snake game engine for solo, local two-player and Player vs AI modes. The installers include Python.
+
+          - Arch Linux, Debian 13 and Fedora 44 (x86-64). Install the Snake Arcade package and open Snake Arcade under Games.
+          - Windows (x64). Run the SnakeArcade setup executable.
+          - macOS (Apple silicon and Intel). Extract the matching SnakeArcade ZIP and open Snake Arcade.app. The app is ad hoc signed and carries no Apple notarization.
+
+          ## Pygame edition
+
           - Arch Linux, Debian 13 and Fedora 44 native packages (x86-64).
           - Nix flake for Linux (x86-64 and ARM64). Run nix run github:$GH_REPO/$TAG
           - Windows (x64). Extract the ZIP and run Snake/Snake.exe.
