@@ -3,7 +3,6 @@ set -euo pipefail
 
 distro=$1
 version=$2
-workspace=$PWD
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
@@ -84,7 +83,8 @@ package() {
 PKGBUILD
     chmod 755 "$work"
     chown nobody "$work"
-    (cd "$work" && runuser -u nobody -- makepkg --cleanbuild --noconfirm)
+    # Package the prebuilt payload, then let pacman resolve runtime dependencies.
+    (cd "$work" && runuser -u nobody -- makepkg --nodeps --cleanbuild --noconfirm)
     cp "$work/"*.pkg.tar.zst release/
     pacman -U --noconfirm ./release/*.pkg.tar.zst
     ;;
@@ -94,5 +94,4 @@ PKGBUILD
     ;;
 esac
 
-cd "$workspace"
 python3 tools/release/smoke.py snake-game
