@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self'; img-src 'self'; media-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Snake Game — Classic Snake for desktop</title>
+  <meta name="description" content="Play Snake solo, share a keyboard, or take on the AI. Check for a Windows build or run the game from Python source.">
+  <meta name="theme-color" content="#151715">
+  <link rel="canonical" href="https://aradpilevarjavid.github.io/snake/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://aradpilevarjavid.github.io/snake/">
+  <meta property="og:title" content="Snake Game — Classic Snake for desktop">
+  <meta property="og:description" content="A 30 × 30 board. Play solo, share a keyboard, or take on the AI.">
+  <meta property="og:image" content="https://aradpilevarjavid.github.io/snake/assets/social-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Snake Game title beside a screenshot of the green player snake and orange AI on the game board">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/snake-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="wrap site-header">
+    <a class="brand" href="./">
+      <img src="assets/snake-mark.svg" width="28" height="28" alt="">
+      Snake Game
+    </a>
+    <nav aria-label="Main">
+      <a href="#modes">Modes</a>
+      <a href="#controls">Controls</a>
+      <a href="https://github.com/AradPilevarJavid/snake-game">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="wrap hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <p class="eyebrow hero-label">A desktop arcade game</p>
+        <h1 id="title">Snake<span aria-hidden="true">.</span></h1>
+        <p class="hero-lead">Eat fruit. Get longer.<br>Leave yourself room to turn.</p>
+        <p class="hero-summary">Play solo, share a keyboard, or face the AI on a 30 × 30 board.</p>
+        <div class="hero-actions">
+          <a class="button" href="https://github.com/AradPilevarJavid/snake-game/releases">
+            Windows releases <span aria-hidden="true">↗</span>
+          </a>
+          <a class="text-link" href="#from-source">Run from source</a>
+        </div>
+        <p class="release-note">Game version 1.2.3 · Windows ZIP not yet published</p>
+      </div>
+
+      <figure class="demo" aria-labelledby="demo-title">
+        <div class="demo-header">
+          <span id="demo-title"><span class="status-dot" aria-hidden="true"></span> Gameplay demo</span>
+          <span>0:32 · Silent</span>
+        </div>
+        <video controls playsinline preload="none" poster="assets/gameplay-poster.webp" width="608" height="672"
+          aria-labelledby="demo-title" aria-describedby="demo-description">
+          <source src="assets/gameplay.mp4" type="video/mp4">
+          <p><a href="assets/gameplay.mp4">Open the gameplay video</a></p>
+        </video>
+        <figcaption id="demo-description">The green player and orange AI collect fruit and dodge gray obstacles before the game is paused.</figcaption>
+      </figure>
+    </section>
+
+    <div class="wrap">
+      <dl class="game-specs" aria-label="Game at a glance">
+        <div><dt>Board</dt><dd>30 × 30 cells</dd></div>
+        <div><dt>Play modes</dt><dd>3 modes</dd></div>
+        <div><dt>Hall of Fame</dt><dd>10 local scores</dd></div>
+      </dl>
+    </div>
+
+    <section class="wrap section" id="modes" aria-labelledby="modes-title">
+      <header>
+        <p class="eyebrow">01 / Modes</p>
+        <h2 id="modes-title">Three ways to play.</h2>
+      </header>
+      <div class="mode-grid">
+        <article class="mode">
+          <p class="mode-tag"><span class="tile" aria-hidden="true"></span> 1 player</p>
+          <h3>Single player</h3>
+          <p>Chase a personal best and see how much of the board you can fill.</p>
+        </article>
+        <article class="mode">
+          <p class="mode-tag"><span class="tile tile-orange" aria-hidden="true"></span> Local multiplayer</p>
+          <h3>Two players</h3>
+          <p>Share a keyboard and compete for fruit on the same board.</p>
+        </article>
+        <article class="mode">
+          <p class="mode-tag"><span class="tile tile-yellow" aria-hidden="true"></span> Computer opponent</p>
+          <h3>Player vs AI</h3>
+          <p>Easy usually takes the move closest to the fruit. Smart uses breadth-first search to plan a route.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap section section-split" aria-labelledby="rules-title">
+      <header>
+        <p class="eyebrow">02 / Rules</p>
+        <h2 id="rules-title">Change up<br class="wide-break"> your run.</h2>
+      </header>
+      <dl class="detail-list">
+        <div><dt>Normal or Hard</dt><dd>Normal keeps the board clear. Hard adds obstacles and reshuffles them when you eat fruit.</dd></div>
+        <div><dt>Mystery boxes</dt><dd>Pick one up for a random effect: temporary invincibility with wall wrap, five extra points and segments, or double speed.</dd></div>
+        <div><dt>Lives and scores</dt><dd>Turn lives on for respawns. Your ten best scores stay on your computer in the Hall of Fame, and the game generates its own sound effects.</dd></div>
+      </dl>
+    </section>
+
+    <section class="wrap section section-split" id="controls" aria-labelledby="controls-title">
+      <header>
+        <p class="eyebrow">03 / Controls</p>
+        <h2 id="controls-title">At the keyboard.</h2>
+      </header>
+      <dl class="controls-list">
+        <div><dt>Move Player 1</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd></div>
+        <div><dt>Move Player 2 <span>Local two-player mode</span></dt><dd><kbd>Arrow keys</kbd></dd></div>
+        <div><dt>Pause or resume</dt><dd><kbd>P</kbd></dd></div>
+        <div><dt>Return to menu</dt><dd><kbd>Esc</kbd></dd></div>
+        <div><dt>Submit score <span>After game over</span></dt><dd><kbd>Enter</kbd></dd></div>
+      </dl>
+    </section>
+
+    <section class="install" aria-labelledby="install-title">
+      <div class="wrap section">
+        <header>
+          <p class="eyebrow">04 / Get the game</p>
+          <h2 id="install-title">Ready for a run?</h2>
+        </header>
+        <div class="install-grid">
+          <div>
+            <h3>Windows build</h3>
+            <p>When a Windows ZIP is published, find it under Assets on GitHub Releases. Extract the whole archive and open <code>Launcher.exe</code>. The launcher checks for updates on startup and can roll back if a new build fails to start.</p>
+            <a class="button" href="https://github.com/AradPilevarJavid/snake-game/releases">
+              Windows releases <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <div id="from-source">
+            <h3>Run from source</h3>
+            <p>Requires CPython 3.14.x and pygame-ce 2.5.8. Get the source from GitHub, then run these commands in the project folder:</p>
+            <pre><code>python -m pip install -r requirements.txt
+python src/main.py</code></pre>
+            <a class="text-link" href="https://github.com/AradPilevarJavid/snake-game">View source on GitHub <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap site-footer">
+    <p>Snake Game by Arad Pilevar Javid</p>
+    <a class="text-link" href="https://github.com/AradPilevarJavid/snake-game/blob/HEAD/LICENSE">MIT license <span aria-hidden="true">↗</span></a>
+  </footer>
+</body>
+</html>

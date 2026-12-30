@@ -31,6 +31,10 @@ active.json
 launcher-config.json
 publish/
 
+# Local skill repositories
+/skills/claude_skills/
+/skills/frontend-production-engineer/
+/skills/git-authoring/
 
 # coding dairy
 authentic
