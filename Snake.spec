@@ -1,5 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 
+import sys
 
 a = Analysis(
     ["src/main.py"],
@@ -43,3 +44,10 @@ coll = COLLECT(
     upx_exclude=[],
     name="Snake",
 )
+
+if sys.platform == "darwin":
+    app = BUNDLE(
+        coll,
+        name="Snake.app",
+        bundle_identifier="io.github.aradpilevarjavid.snake-game",
+    )

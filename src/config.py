@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 import shutil
 
-VERSION = "1.2.3"
+VERSION = "1.2.4"
 
 CELL_SIZE = 31
 GRID_WIDTH = 30
@@ -27,8 +27,15 @@ def get_data_dir():
     configured = os.environ.get("SNAKE_DATA_DIR")
     if configured:
         data_dir = Path(configured)
-    elif getattr(sys, "frozen", False) and os.environ.get("LOCALAPPDATA"):
+    elif getattr(sys, "frozen", False) and sys.platform == "win32" and os.environ.get("LOCALAPPDATA"):
         data_dir = Path(os.environ["LOCALAPPDATA"]) / "SnakeGame" / "data"
+    elif getattr(sys, "frozen", False) and sys.platform == "darwin":
+        data_dir = Path.home() / "Library" / "Application Support" / "SnakeGame"
+    elif getattr(sys, "frozen", False) and sys.platform.startswith("linux"):
+        data_home = Path(os.environ.get("XDG_DATA_HOME", ""))
+        if not data_home.is_absolute():
+            data_home = Path.home() / ".local" / "share"
+        data_dir = data_home / "snake-game"
     else:
         data_dir = Path(get_app_dir()) / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
