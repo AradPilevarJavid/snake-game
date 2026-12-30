@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Snake Game
+Exec=snake-game
+Terminal=false
+Categories=Game;ArcadeGame;

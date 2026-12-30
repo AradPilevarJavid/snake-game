@@ -69,11 +69,34 @@ repository-root `snake/` folder; Pages publishes `master` from the repository
 root. After deployment, open the website and play the demo, check the social
 image, and follow the Releases link.
 
-The page links to the Releases list rather than a versioned asset. When a
-Windows ZIP with `Launcher.exe` is publicly available, update the availability
-note in `docs/index.html`. Keep the displayed game version in sync with
-`src/config.py`. The demo video, poster, and social card use the original
+The page links to the Releases list. Keep the displayed game version in sync
+with `src/config.py`. The demo video, poster, and social card use the original
 recording in `snake.gif`.
+
+## Install a release
+
+Download the package for your platform from the
+[GitHub releases](https://github.com/AradPilevarJavid/snake-game/releases).
+The Linux packages include the game runtime.
+
+| Platform | Install and launch |
+| --- | --- |
+| Arch Linux (x86-64) | `sudo pacman -U ./snake-game-*.pkg.tar.zst`, then run `snake-game` |
+| Debian 13 (x86-64) | `sudo apt install ./snake-game_*.deb`, then run `snake-game` |
+| Fedora 44 (x86-64) | `sudo dnf install ./snake-game-*.rpm`, then run `snake-game` |
+| Nix with flakes (Linux x86-64 or ARM64) | `nix run github:AradPilevarJavid/snake-game/v1.2.4` |
+| Windows (x64) | Extract the Windows ZIP and run `Snake/Snake.exe`. Keep the extracted folder together. |
+| macOS (Apple silicon or Intel) | Extract the ZIP for your processor and open `Snake.app`. The app is ad hoc signed and has no Apple notarization. |
+
+GitHub Actions builds and tests packages on pull requests and pushes to
+`master`. A pushed `vMAJOR.MINOR.PATCH` tag must match `VERSION` in
+`src/config.py`. The workflow publishes the GitHub release after all builds
+and smoke tests pass.
+
+On release tags, the Windows job also uploads a `snake-update-server-*`
+workflow artifact for deployment to an HTTPS update host. Setting the
+repository variable `UPDATE_BASE_URL` adds a Windows ZIP with the auto-update
+launcher. For that ZIP, start `Launcher.exe`.
 
 ## 📦 Windows Launcher and Auto-Updates
 

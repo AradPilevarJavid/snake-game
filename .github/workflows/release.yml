@@ -1,148 +1,207 @@
-name: Build and Release
+name: CI and Release
 
 on:
+  pull_request:
   push:
-    tags:
-      - "v*"
+    branches: [master]
+    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  SDL_VIDEODRIVER: dummy
+  SDL_AUDIODRIVER: dummy
+  PYGAME_HIDE_SUPPORT_PROMPT: "1"
 
 jobs:
-  build:
-    runs-on: windows-latest
-    env:
-      UPDATE_BASE_URL: ${{ vars.UPDATE_BASE_URL }}
-
+  metadata:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.value }}
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - name: Verify version
+        id: version
+        shell: bash
+        run: |
+          version=$(sed -nE 's/^VERSION = "((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))"$/\1/p' src/config.py)
+          test -n "$version"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Release tag must be v$version to match src/config.py."
+            exit 1
+          fi
+          echo "value=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Set up Python 3.14
-        uses: actions/setup-python@v5
+  desktop:
+    name: Build desktop game (${{ matrix.target }})
+    needs: metadata
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x64
+            runner: ubuntu-22.04
+          - target: windows-x64
+            runner: windows-2025
+          - target: macos-arm64
+            runner: macos-15
+          - target: macos-x64
+            runner: macos-15-intel
+    env:
+      VERSION: ${{ needs.metadata.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
           cache: pip
-
-      - name: Install build dependencies
+      - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
           python -m pip install --only-binary=:all: -r requirements.txt pyinstaller==6.22.3
-
-      - name: Verify pygame installation
+      - name: Compile and run unit tests
+        env:
+          SNAKE_DATA_DIR: ${{ runner.temp }}/snake-data
         run: |
-          python -c "import pygame; expected = '2.5.8'; actual = pygame.version.ver; print(f'pygame-ce {actual}'); raise SystemExit(f'Expected pygame-ce {expected}, got {actual}') if actual != expected else None"
+          python -m compileall -q src tools
+          python -m unittest discover -s tests -v
+      - name: Build game
+        run: pyinstaller --noconfirm --clean Snake.spec
 
-      - name: Run tests
-        run: python -m unittest discover -s tests -v
+      - name: Stage Linux payload
+        if: runner.os == 'Linux'
+        run: |
+          python tools/release/smoke.py ./dist/Snake/Snake
+          tar -cf linux-payload.tar -C dist/Snake .
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: linux-payload
+          path: linux-payload.tar
+          if-no-files-found: error
 
-      - name: Derive release version
-        id: version
+      - name: Build and package Windows launcher and game
+        if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          UPDATE_BASE_URL: ${{ vars.UPDATE_BASE_URL }}
         run: |
-          $version = "${{ github.ref_name }}".TrimStart("v")
-          if ($version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$') {
-            throw "Tag must be semantic, for example v1.1.0."
-          }
-          "value=$version" >> $env:GITHUB_OUTPUT
-
-      - name: Verify source version
-        shell: pwsh
-        run: |
-          $expected = "${{ steps.version.outputs.value }}"
-          $source = Get-Content "src/config.py" -Raw
-          if ($source -notmatch 'VERSION\s*=\s*"([^"]+)"') {
-            throw "Could not find VERSION in src/config.py."
-          }
-          if ($Matches[1] -ne $expected) {
-            throw "src/config.py VERSION ($($Matches[1])) does not match tag ($expected)."
-          }
-
-      - name: Build game and launcher
-        run: |
-          pyinstaller --noconfirm --clean Snake.spec
           pyinstaller --noconfirm --clean Launcher.spec
-
-      - name: Generate server payload and manifest
-        shell: pwsh
-        run: |
-          $version = "${{ steps.version.outputs.value }}"
-          $channelRoot = "publish/stable"
-          $releaseRoot = "$channelRoot/releases/$version"
-
-          New-Item -ItemType Directory -Force -Path $releaseRoot | Out-Null
-          Copy-Item -Recurse -Force "dist/Snake/*" $releaseRoot
-
-          py tools/build_manifest.py `
-            --payload "dist/Snake" `
-            --output "$channelRoot/version.json" `
-            --version $version `
-            --channel stable `
-            --update-mode optional `
-            --release-notes "Built from tag ${{ github.ref_name }}."
-
-      - name: Assemble first-install package
-        shell: pwsh
-        run: |
-          if (-not $env:UPDATE_BASE_URL) {
-            throw "Set the repository variable UPDATE_BASE_URL to the stable HTTPS channel URL."
-          }
-
-          $version = "${{ steps.version.outputs.value }}"
-          $gameRoot = "package/Game"
-          $versionRoot = "$gameRoot/versions/$version"
-
-          New-Item -ItemType Directory -Force -Path $versionRoot | Out-Null
-          New-Item -ItemType Directory -Force -Path "$gameRoot/data" | Out-Null
-
-          Copy-Item -Force "dist/Launcher.exe" "$gameRoot/Launcher.exe"
-          Copy-Item -Recurse -Force "dist/Snake/*" $versionRoot
-
-          $remoteManifest = Get-Content "publish/stable/version.json" -Raw | ConvertFrom-Json
-
-          $installedManifest = [ordered]@{
-            schema_version = 1
-            version = $version
-            entrypoint = $remoteManifest.entrypoint
-            files = $remoteManifest.files
-          }
-
-          $installedManifest | ConvertTo-Json -Depth 10 |
-            Set-Content "$versionRoot/.installed-manifest.json" -Encoding utf8
-
-          [ordered]@{
-            version = $version
-            directory = $version
-            entrypoint = $remoteManifest.entrypoint
-          } | ConvertTo-Json |
-            Set-Content "$gameRoot/active.json" -Encoding utf8
-
-          [ordered]@{
-            update_base_url = $env:UPDATE_BASE_URL.TrimEnd("/")
-            channel = "stable"
-            check_timeout_seconds = 8
-            download_timeout_seconds = 20
-            health_timeout_seconds = 30
-          } | ConvertTo-Json |
-            Set-Content "$gameRoot/launcher-config.json" -Encoding utf8
-
-          Compress-Archive -Path "$gameRoot/*" `
-            -DestinationPath "SnakeGame-$version-windows.zip"
-
-      - name: Upload deployable server tree
-        uses: actions/upload-artifact@v4
+          python tools/release/smoke.py dist/Snake/Snake.exe
+          ./tools/release/package-windows.ps1 -version $env:VERSION
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows' && github.ref_type == 'tag'
         with:
-          name: snake-update-server-${{ steps.version.outputs.value }}
+          name: snake-update-server-${{ env.VERSION }}
           path: publish/stable
+          if-no-files-found: error
 
-      - name: Upload GitHub release assets
-        uses: softprops/action-gh-release@v2
+      - name: Bundle macOS app
+        if: runner.os == 'macOS'
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          python tools/release/smoke.py ./dist/Snake.app/Contents/MacOS/Snake
+          mkdir -p release
+          ditto -c -k --sequesterRsrc --keepParent dist/Snake.app "release/SnakeGame-$VERSION-$TARGET.zip"
+
+      - uses: actions/upload-artifact@v4
+        if: runner.os != 'Linux' && github.ref_type == 'tag'
         with:
-          files: |
-            SnakeGame-${{ steps.version.outputs.value }}-windows.zip
-            publish/stable/version.json
-          body: |
-            Windows launcher package and update manifest for ${{ github.ref_name }}.
+          name: release-${{ matrix.target }}
+          path: release/
+          if-no-files-found: error
 
-            Deploy the `snake-update-server-*` workflow artifact to the configured
-            HTTPS update host. Publish payload files before replacing version.json.
+  linux:
+    name: Package Linux (${{ matrix.distro }})
+    needs: [metadata, desktop]
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: arch
+            image: archlinux:base-devel
+            setup: pacman -Syu --noconfirm python
+          - distro: debian
+            image: debian:13-slim
+            setup: apt-get update && apt-get install -y --no-install-recommends python3
+          - distro: fedora
+            image: fedora:44
+            setup: dnf -y install rpm-build python3
+    env:
+      VERSION: ${{ needs.metadata.outputs.version }}
+      DISTRO: ${{ matrix.distro }}
+      IMAGE: ${{ matrix.image }}
+      SETUP: ${{ matrix.setup }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-payload
+      - name: Build, install, and smoke-test native package
+        run: |
+          docker run --rm -v "$PWD:/workspace" -w /workspace "$IMAGE" \
+            bash -euc "$SETUP; bash tools/release/package-linux.sh \"\$1\" \"\$2\"" package "$DISTRO" "$VERSION"
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'tag'
+        with:
+          name: release-${{ matrix.distro }}
+          path: release/
+          if-no-files-found: error
+
+  nix:
+    name: Build Nix flake (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - name: Build and smoke-test flake
+        run: |
+          nix flake check --no-update-lock-file
+          nix build --no-update-lock-file
+          python3 tools/release/smoke.py ./result/bin/snake-game
+      - name: Archive flake
+        if: github.ref_type == 'tag' && runner.arch == 'X64'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: git archive --format=tar.gz --prefix="snake-game-$TAG/" -o "snake-game-$TAG-nix-flake.tar.gz" HEAD flake.nix flake.lock src LICENSE
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'tag' && runner.arch == 'X64'
+        with:
+          name: release-nix
+          path: "*-nix-flake.tar.gz"
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub release
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [desktop, linux, nix]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: release
+          merge-multiple: true
+      - name: Publish release with verified artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" release/* --verify-tag --title "$TAG" --notes-file - <<NOTES
+          - Arch Linux, Debian 13 and Fedora 44 native packages (x86-64).
+          - Nix flake for Linux (x86-64 and ARM64). Run nix run github:$GH_REPO/$TAG
+          - Windows (x64). Extract the ZIP and run Snake/Snake.exe.
+          - macOS (Apple silicon and Intel). Extract the ZIP and open Snake.app. The app is ad hoc signed and carries no Apple notarization.
+          - Windows updater manifest for maintainers. Deploy the payload from the Actions server artifact before publishing its manifest to the configured HTTPS update host.
+          NOTES
