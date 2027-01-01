@@ -19,7 +19,7 @@
   <strong>Snake Arcade gameplay demo (0:39)</strong>
 </p>
 
-https://github.com/user-attachments/assets/8142dcb1-9dec-477e-acd2-a445f0bfba2d
+https://github.com/user-attachments/assets/c661901e-e81c-4715-a898-1599fe562ad2
 
 A classic Snake game on a 30×30 board. Play solo, share a keyboard with a
 friend, or take on the AI. **Snake Arcade** is the pixel-art desktop frontend
