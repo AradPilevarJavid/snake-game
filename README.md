@@ -8,7 +8,14 @@
 ---
 
 <p align="center">
-  <img src="snake.gif" alt="ccp demo"/>
+  <a href="assets/gameplay.mp4">
+    <img src="assets/gameplay-poster.webp" alt="Watch the Snake Game gameplay video" width="420"/>
+  </a>
+</p>
+
+<p align="center">
+  <strong><a href="assets/gameplay.mp4">▶ Watch the gameplay video</a></strong> (0:32, MP4)<br/>
+  Player vs AI (Smart), three lives each, and a mystery box in play.
 </p>
 
 Have fun playing a classic Snake game built with Python and Pygame.  
